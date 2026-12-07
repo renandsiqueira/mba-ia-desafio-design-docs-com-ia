@@ -56,7 +56,7 @@ Incluso
 - CRUD de configuração de webhook por cliente (criar, editar, remover e listar), com filtro de quais status o endpoint quer receber.
 - Geração da secret pela plataforma na criação do webhook e endpoint de rotação de secret com grace period de 24 horas.
 - Publicação do evento na tabela webhook_outbox dentro da mesma transação de mudança de status em order.service.changeStatus.
-- Worker em processo separado (src/worker.ts, script npm run worker) que lê a outbox por polling a cada 2 segundos e envia os webhooks.
+- Worker em processo separado (src/worker.ts, a criar, script npm run worker) que lê a outbox por polling a cada 2 segundos e envia os webhooks.
 - Assinatura HMAC-SHA256 do corpo da requisição e headers X-Event-Id, X-Signature, X-Timestamp, X-Webhook-Id e Content-Type application/json.
 - Retry com backoff exponencial (5 tentativas: 1m, 5m, 30m, 2h, 12h) e DLQ persistida na tabela webhook_dead_letter.
 - Endpoint admin de replay de eventos da DLQ, restrito à role ADMIN e com log de auditoria.
@@ -177,7 +177,7 @@ Toda mudança de status de pedido deve registrar o evento de webhook na tabela w
 Um worker em processo separado deve ler os eventos pendentes da outbox e entregá-los aos endpoints dos clientes.
 
 **Fluxo principal**
-- Worker (src/worker.ts, com PrismaClient próprio e mesma DATABASE_URL) busca a cada 2 segundos um lote pequeno dos eventos pendentes mais antigos, ordenados por created_at.
+- Worker (src/worker.ts, a criar, com PrismaClient próprio e mesma DATABASE_URL) busca a cada 2 segundos um lote pequeno dos eventos pendentes mais antigos, ordenados por created_at.
 - Marca o evento como processando e envia POST para a URL do webhook com o payload JSON.
 - Inclui os headers X-Event-Id, X-Signature (HMAC-SHA256 do corpo com a secret do endpoint), X-Timestamp, X-Webhook-Id e Content-Type application/json.
 - Resposta de sucesso dentro do timeout de 10 segundos: evento marcado como entregue e a tentativa registrada no histórico de entregas.
@@ -325,13 +325,13 @@ Abordagem
 - Padrão outbox no MySQL existente: o evento é gravado na mesma transação da mudança de status e um worker assíncrono, em processo separado, faz a entrega HTTP aos clientes por polling.
 
 Componentes
-- Módulo src/modules/webhooks com controller, service, repository, routes e schemas, seguindo o padrão de módulos do projeto.
+- Módulo src/modules/webhooks (a criar) com controller, service, repository, routes e schemas, seguindo o padrão de módulos do projeto.
 - Tabela de configuração de webhooks (url, secret, customer_id, status filtrados, estado ativo).
 - Tabela webhook_outbox com status (pendente, processando, falhou, entregue), índices em status e created_at e payload renderizado.
 - Tabela webhook_dead_letter com payload, motivo da falha e timestamp.
 - Registro do histórico de entregas por webhook, consultado pelo endpoint de deliveries.
 - Função publishWebhookEvent(tx, order, fromStatus, toStatus), chamada dentro da transação de order.service.changeStatus.
-- Worker em src/worker.ts (script npm run worker), com a lógica de processamento em src/modules/webhooks (webhook.worker.ts ou webhook.processor.ts).
+- Worker em src/worker.ts (a criar, script npm run worker), com a lógica de processamento dentro do novo módulo src/modules/webhooks (webhook.worker.ts ou webhook.processor.ts).
 - Reuso de AppError, Pino, error middleware centralizado, schemas Zod e requireRole já existentes.
 
 Integrações
@@ -443,7 +443,7 @@ A feature depende de alterar o método changeStatus para chamar publishWebhookEv
 - **Impacto:** um operador pode cadastrar, alterar ou remover webhooks de outro customer e ler o histórico de entregas com payloads de pedidos, porque o modelo de dados atual não liga usuário a customer e a autorização do CRUD aceita qualquer role autenticada.
 - **Mitigação:**
   - Manter o customer_id explícito em toda operação e validar sua existência.
-  - Registrar em log quem executou cada operação de configuração.
+  - Estender às operações de configuração a mesma auditoria de autoria já exigida para o replay da DLQ, caso a autorização do CRUD seja endurecida.
 - **Plano de contingência:** endurecer a autorização do CRUD numa fase seguinte, como a própria reunião previu.
 
 ---
