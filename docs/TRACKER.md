@@ -120,11 +120,11 @@ Documentos rastreados: [PRD](PRD.md), [RFC](RFC.md), [FDD](FDD.md) e os 8 [ADRs]
 | RFC-QA-03 | docs/RFC.md | Questão em Aberto | Endurecer a autorização do cadastro de webhooks | TRANSCRICAO | [09:37] Sofia |
 | RFC-QA-04 | docs/RFC.md | Questão em Aberto | Aviso proativo ao cliente depois de medir o impacto | TRANSCRICAO | [09:37] Larissa |
 | RFC-QA-05 | docs/RFC.md | Questão em Aberto | Arquivamento da outbox fora do escopo | TRANSCRICAO | [09:08] Diego |
-| RFC-QA-06 | docs/RFC.md | Questão em Aberto | Se o envio original conta entre as 5 tentativas | TRANSCRICAO | [09:17] Diego |
-| RFC-QA-07 | docs/RFC.md | Questão em Aberto | Se o replay mantém o X-Event-Id original | TRANSCRICAO | [09:18] Diego |
-| RFC-QA-08 | docs/RFC.md | Questão em Aberto | Como assinar durante as 24 horas de duas secrets | TRANSCRICAO | [09:21] Sofia |
-| RFC-QA-09 | docs/RFC.md | Questão em Aberto | Payload acima de 64KB dentro da transação | TRANSCRICAO | [09:24] Larissa |
-| RFC-QA-10 | docs/RFC.md | Questão em Aberto | Retry pode inverter a ordem de entrega de um pedido | TRANSCRICAO | [09:12] Diego |
+| RFC-QA-06 | docs/RFC.md | Questão em Aberto | Se o envio original conta entre as 5 tentativas (questão da análise, derivada da fala) | TRANSCRICAO | [09:17] Diego |
+| RFC-QA-07 | docs/RFC.md | Questão em Aberto | Se o replay mantém o X-Event-Id original (questão da análise, derivada da fala) | TRANSCRICAO | [09:18] Diego |
+| RFC-QA-08 | docs/RFC.md | Questão em Aberto | Como assinar durante as 24 horas de duas secrets (questão da análise, derivada da fala) | TRANSCRICAO | [09:21] Sofia |
+| RFC-QA-09 | docs/RFC.md | Questão em Aberto | Payload acima de 64KB dentro da transação (questão da análise, derivada da fala) | TRANSCRICAO | [09:24] Larissa |
+| RFC-QA-10 | docs/RFC.md | Questão em Aberto | Retry pode inverter a ordem de entrega de um pedido (questão da análise, derivada da fala) | TRANSCRICAO | [09:12] Diego |
 | RFC-IMP-01 | docs/RFC.md | Impacto | changeStatus grava o evento dentro da transação | CODIGO | src/modules/orders/order.service.ts |
 | RFC-IMP-02 | docs/RFC.md | Impacto | Novo processo de worker com script próprio | CODIGO | package.json |
 | RFC-IMP-03 | docs/RFC.md | Impacto | Tabelas novas no MySQL | CODIGO | prisma/schema.prisma |
@@ -190,7 +190,7 @@ Documentos rastreados: [PRD](PRD.md), [RFC](RFC.md), [FDD](FDD.md) e os 8 [ADRs]
 | FDD-EXC-01 | docs/FDD.md | Fora de Escopo | Evento para o status inicial PENDING | CODIGO | src/modules/orders/order.service.ts |
 | FDD-EXC-02 | docs/FDD.md | Fora de Escopo | Endurecimento da autorização do CRUD | TRANSCRICAO | [09:37] Sofia |
 | FDD-EXC-03 | docs/FDD.md | Fora de Escopo | Email, dashboard, rate limiting, múltiplos workers e arquivamento | TRANSCRICAO | [09:39] Larissa |
-| FDD-FLX-01 | docs/FDD.md | Fluxo | Cadastro com checagem de https no service | TRANSCRICAO | [09:23] Sofia |
+| FDD-FLX-01 | docs/FDD.md | Fluxo | Cadastro com regra https no schema Zod, aplicada no service para emitir WEBHOOK_INVALID_URL | TRANSCRICAO | [09:23] Sofia |
 | FDD-FLX-02 | docs/FDD.md | Fluxo | Criação do evento na outbox dentro de changeStatus | TRANSCRICAO | [09:41] Bruno |
 | FDD-FLX-03 | docs/FDD.md | Fluxo | Worker busca pendentes em lote pequeno por ordem de created_at | TRANSCRICAO | [09:08] Diego |
 | FDD-FLX-04 | docs/FDD.md | Fluxo | Retry com progressão 1m, 5m, 30m, 2h, 12h | TRANSCRICAO | [09:17] Diego |
@@ -281,6 +281,7 @@ Estes itens aparecem nos documentos, mas não têm origem na transcrição nem n
 | docs/adrs/ADR-004-assinatura-hmac-sha256-com-secret-por-endpoint.md | Alternativa "secret por endpoint sem rotação" | Marcada como não discutida na reunião |
 | docs/FDD.md | Geração da secret com `crypto.randomBytes(32)` em hexadecimal | Proposta do FDD |
 | docs/FDD.md | Secret exibida apenas na criação e na rotação | Proposta do FDD |
+| docs/FDD.md | Aplicar o `webhookUrlSchema` no service, e não no `validate` middleware | Proposta do FDD; a regra https no schema Zod vem de [09:23] Sofia |
 | docs/FDD.md | Filtro de endpoints por status feito em memória | Proposta do FDD |
 | docs/FDD.md | Um `eventId` por linha da outbox | Proposta do FDD |
 | docs/FDD.md | Tamanho de lote padrão 10 (`WEBHOOK_WORKER_BATCH_SIZE`) | Proposta do FDD; a reunião só diz "batch pequeno" |
@@ -313,7 +314,7 @@ Estes itens aparecem nos documentos, mas não têm origem na transcrição nem n
 | docs/PRD.md | 86 | 0 |
 | docs/RFC.md | 44 | 0 |
 | docs/adrs/ (8 ADRs) | 44 | 1 |
-| docs/FDD.md | 89 | 26 |
-| **Total** | **263** | **27** |
+| docs/FDD.md | 89 | 27 |
+| **Total** | **263** | **28** |
 
-Cobertura dos itens identificáveis: 263 de 290, ou 90,7%. Das 263 linhas, 208 (79,1%) têm Fonte `TRANSCRICAO` e 55 têm Fonte `CODIGO`. A verificação automática fica em `.claude/skills/gerar-tracker/scripts/verificar_tracker.py`.
+Cobertura dos itens identificáveis: 263 de 291, ou 90,4%. Das 263 linhas, 208 (79,1%) têm Fonte `TRANSCRICAO` e 55 têm Fonte `CODIGO`. A verificação automática fica em `.claude/skills/gerar-tracker/scripts/verificar_tracker.py`.

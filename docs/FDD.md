@@ -53,7 +53,7 @@ Excluído:
 
 1. `POST /api/v1/webhooks` passa por `authenticate` e pelo `validate` com o schema de criação.
 2. O service confirma que o customer existe; se não existir, lança `NotFoundError('Customer')`, como `OrderService.create` já faz.
-3. O service confirma que a URL usa `https`; se não usar, lança `WEBHOOK_INVALID_URL` ([09:23] Sofia). A checagem fica no service porque o `validate` converteria a falha em `VALIDATION_ERROR` ([ADR-006](adrs/ADR-006-reuso-dos-padroes-existentes-do-projeto.md)).
+3. O service aplica o schema Zod `webhookUrlSchema` (`webhook.schemas.ts`, a criar: URL válida e esquema `https`, [09:23] Sofia) com `safeParse` e, se falhar, lança `WEBHOOK_INVALID_URL`. A regra continua no schema Zod, como decidido na reunião, mas é aplicada no service porque o `validate` middleware converteria a falha em `VALIDATION_ERROR` ([ADR-006](adrs/ADR-006-reuso-dos-padroes-existentes-do-projeto.md)) *(proposta do FDD para o ponto de aplicação)*.
 4. O service gera a secret com `crypto.randomBytes(32).toString('hex')` *(proposta do FDD)* e grava o endpoint ativo.
 5. A resposta 201 devolve a configuração com a secret, que só volta a ser exibida numa rotação *(proposta do FDD)* ([09:31] Marcos).
 
@@ -164,7 +164,11 @@ Cadastra um webhook para um customer ([09:31] Marcos). O `customerId` vai no bod
 
 Request:
 
-```json
+```http
+POST /api/v1/webhooks
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+Content-Type: application/json
+
 {
   "customerId": "6f1d2c3a-8b7e-4c1d-9a2b-3c4d5e6f7a8b",
   "url": "https://integracao.atlascomercial.example/webhooks/pedidos",
@@ -172,7 +176,7 @@ Request:
 }
 ```
 
-Validação: `customerId` UUID; `url` válida e com `https`; `statuses` com ao menos um valor *(proposta do FDD)* do enum `OrderStatus` (`prisma/schema.prisma`).
+Validação no schema Zod: `customerId` UUID; `url` string obrigatória (ausente gera `VALIDATION_ERROR`); `statuses` com ao menos um valor *(proposta do FDD)* do enum `OrderStatus` (`prisma/schema.prisma`). O formato da URL e o esquema `https` são validados pelo `webhookUrlSchema`, aplicado no service, e geram `WEBHOOK_INVALID_URL` ([seção 4.1](#41-cadastro-de-webhook)).
 
 Response 201:
 
@@ -199,6 +203,13 @@ Response 201:
 #### GET /api/v1/webhooks?customerId={id}&page=1&pageSize=20
 
 Lista os webhooks de um customer ([09:33] Bruno), no formato paginado de `src/shared/http/response.ts`, com `pageSize` máximo de 100 como nas listagens atuais. A secret não é exibida *(proposta do FDD)*.
+
+Request (sem body):
+
+```http
+GET /api/v1/webhooks?customerId=6f1d2c3a-8b7e-4c1d-9a2b-3c4d5e6f7a8b&page=1&pageSize=20
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+```
 
 Response 200:
 
@@ -232,11 +243,27 @@ Altera URL, status filtrados ou estado ativo ([09:33] Bruno). Todos os campos s�
 
 Request:
 
-```json
+```http
+PATCH /api/v1/webhooks/0b8e6a1c-2d3f-4a5b-8c9d-0e1f2a3b4c5d
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+Content-Type: application/json
+
 { "statuses": ["PROCESSING", "SHIPPED", "DELIVERED"], "active": true }
 ```
 
 Response 200: a configuração atualizada, no mesmo formato da listagem, sem a secret.
+
+```json
+{
+  "id": "0b8e6a1c-2d3f-4a5b-8c9d-0e1f2a3b4c5d",
+  "customerId": "6f1d2c3a-8b7e-4c1d-9a2b-3c4d5e6f7a8b",
+  "url": "https://integracao.atlascomercial.example/webhooks/pedidos",
+  "statuses": ["PROCESSING", "SHIPPED", "DELIVERED"],
+  "active": true,
+  "createdAt": "2026-12-07T13:00:00.000Z",
+  "updatedAt": "2026-12-07T15:30:00.000Z"
+}
+```
 
 | Status | Quando |
 | --- | --- |
@@ -249,6 +276,13 @@ Response 200: a configuração atualizada, no mesmo formato da listagem, sem a s
 
 Remove o webhook ([09:33] Bruno). O que acontece com eventos pendentes e histórico depende do [ponto em aberto 14.6](#146-remoção-de-webhook-com-eventos-e-histórico).
 
+Request (sem body):
+
+```http
+DELETE /api/v1/webhooks/0b8e6a1c-2d3f-4a5b-8c9d-0e1f2a3b4c5d
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+```
+
 Response 204, sem corpo.
 
 | Status | Quando |
@@ -259,7 +293,14 @@ Response 204, sem corpo.
 
 #### POST /api/v1/webhooks/{id}/secret/rotate
 
-Gera uma nova secret ([09:21] Sofia). Caminho *(proposta do FDD)*. Sem body.
+Gera uma nova secret ([09:21] Sofia). Caminho *(proposta do FDD)*.
+
+Request (sem body):
+
+```http
+POST /api/v1/webhooks/0b8e6a1c-2d3f-4a5b-8c9d-0e1f2a3b4c5d/secret/rotate
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+```
 
 Response 200:
 
@@ -282,6 +323,13 @@ Response 200:
 #### GET /api/v1/webhooks/{id}/deliveries?page=1&pageSize=100
 
 Histórico das últimas entregas, com resultado, payload, resposta e tempo de resposta ([09:34] Marcos), da mais recente para a mais antiga, paginado com `pageSize` máximo de 100.
+
+Request (sem body):
+
+```http
+GET /api/v1/webhooks/0b8e6a1c-2d3f-4a5b-8c9d-0e1f2a3b4c5d/deliveries?page=1&pageSize=100
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+```
 
 Response 200:
 
@@ -323,7 +371,14 @@ Response 200:
 
 #### POST /api/v1/admin/webhooks/dead-letter/{id}/replay
 
-Recoloca um evento da DLQ na outbox como pendente ([09:18] Diego). Exige role ADMIN ([09:36] Sofia). Sem body. Status 200 *(proposta do FDD)*.
+Recoloca um evento da DLQ na outbox como pendente ([09:18] Diego). Exige role ADMIN ([09:36] Sofia). Status 200 *(proposta do FDD)*.
+
+Request (sem body, token de usuário com role ADMIN):
+
+```http
+POST /api/v1/admin/webhooks/dead-letter/4e5f6a7b-8c9d-4e0f-a1b2-c3d4e5f6a7b8/replay
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+```
 
 Response 200:
 
@@ -509,7 +564,7 @@ Os erros de API estendem `AppError` (`src/shared/errors/app-error.ts`). Como `No
 | Código | HTTP | Quando ocorre | Onde | Origem |
 | --- | --- | --- | --- | --- |
 | `WEBHOOK_NOT_FOUND` | 404 | Webhook inexistente em PATCH, DELETE, rotação ou deliveries; id inexistente na DLQ no replay | API e API admin | [09:28] Bruno |
-| `WEBHOOK_INVALID_URL` | 400 | URL inválida ou sem `https` no cadastro ou edição | API | [09:23] Sofia, [09:28] Bruno |
+| `WEBHOOK_INVALID_URL` | 400 | URL malformada ou sem `https` no cadastro ou edição (URL ausente é `VALIDATION_ERROR` do schema) | API | [09:23] Sofia, [09:28] Bruno |
 | `WEBHOOK_DEAD_LETTER_ALREADY_REPLAYED` | 409 | Replay repetido do mesmo item da DLQ | API admin | *(proposta do FDD)* |
 | `WEBHOOK_SECRET_REQUIRED` | Interno | Endpoint sem secret válida no momento da assinatura | Worker | Código em [09:28] Bruno; uso *(proposta do FDD)* |
 | `WEBHOOK_PAYLOAD_TOO_LARGE` | Interno | Payload acima de 64KB | `publishWebhookEvent` | Regra em [09:24] Larissa; nome *(proposta do FDD)*; tratamento no ponto 14.4 |
@@ -609,7 +664,7 @@ Novas classes estendendo `AppError`: `WebhookNotFoundError` (404, usada para web
 Sem alteração: já converte qualquer `AppError` no formato JSON padrão ([09:29] Bruno). Como não trata o erro P2003 do Prisma, a modelagem evita FK para `orders` (seção 6.1).
 
 ### `src/middlewares/validate.middleware.ts`
-Usado com os schemas novos de `webhook.schemas.ts` (a criar). Como ele converte falhas de Zod em `VALIDATION_ERROR`, a regra de `https` fica no service para emitir `WEBHOOK_INVALID_URL`.
+Usado com os schemas novos de `webhook.schemas.ts` (a criar). Como ele converte falhas de Zod em `VALIDATION_ERROR`, o `webhookUrlSchema` (regra de `https`) é aplicado no service, e não pelo `validate`, para emitir `WEBHOOK_INVALID_URL`.
 
 ### `src/middlewares/auth.middleware.ts`
 `authenticate` em todas as rotas do módulo; `requireRole('ADMIN')` no replay da DLQ, como já é feito em `src/modules/users/user.routes.ts`.

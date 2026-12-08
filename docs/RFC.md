@@ -6,7 +6,7 @@
 | Status | Em revisão |
 | Data | 2026-12-07 |
 | Revisores | Marcos (Product Manager), Bruno (Engenheiro Pleno, Pedidos), Diego (Engenheiro Sênior, Plataforma), Sofia (Engenheira de Segurança) |
-| Documentos relacionados | [PRD](PRD.md), [ADRs](adrs/README.md), [FDD](FDD.md) (em elaboração) |
+| Documentos relacionados | [PRD](PRD.md), [ADRs](adrs/README.md), [FDD](FDD.md) |
 
 ## Resumo executivo (TL;DR)
 
@@ -86,7 +86,7 @@ O resumo de cada decisão, com o link para o ADR correspondente, está em [Decis
 
 ### Identificadas na análise dos ADRs
 
-Estes pontos não foram discutidos na reunião; surgiram ao registrar as decisões e precisam ser fechados no FDD.
+Estes pontos não foram discutidos na reunião; surgiram ao registrar as decisões. O FDD os detalha com alternativas e impacto na [seção 14](FDD.md#14-pontos-em-aberto), sem decidi-los; a decisão fica para esta revisão.
 
 6. Se o envio original conta entre as 5 tentativas de retry ([ADR-003](adrs/ADR-003-retry-com-backoff-exponencial-e-dlq.md)).
 7. Se o replay da DLQ mantém o `X-Event-Id` original, o que preserva a deduplicação no cliente ([ADR-005](adrs/ADR-005-entrega-at-least-once-com-x-event-id.md)).

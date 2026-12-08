@@ -97,7 +97,7 @@ A checagem condicional acrescentada à skill `gerar-prd` depois da verificação
 
 ## Iterações e ajustes
 
-Foram 8 iterações principais até o resultado final:
+Foram 9 iterações principais até o resultado final:
 
 1. **Skill de PRD desalinhada com os requisitos.** A primeira versão da `gerar-prd` juntava "Problema e motivação" e "Público-alvo e cenários de uso" numa seção só, e não garantia os mínimos de 8 requisitos funcionais, 2 riscos e 2 itens fora de escopo. Separei as seções e acrescentei a checagem condicional de volume.
 2. **PRD cheio de hipóteses.** A primeira versão do PRD marcava como hipótese o nome do produto, uma disponibilidade de 99,9% e códigos de erro inventados. Pedi que a IA lesse o código: o nome veio do enunciado e do `package.json`, os erros reaproveitados vieram das classes existentes, e o que não tinha origem saiu. A leitura também revelou fatos que a reunião não cobria:
@@ -111,8 +111,9 @@ Foram 8 iterações principais até o resultado final:
 6. **RFC.** Separei as questões em aberto levantadas na reunião das encontradas na análise, para não atribuir à reunião o que ela não discutiu, e tirei uma tabela que repetia as decisões, para caber em 2 a 4 páginas.
 7. **FDD.** Escolhi deixar os pontos em aberto sem decisão e não trazer dependências novas para métricas e tracing. A revisão encontrou um conflito criado pela própria IA, um código de erro novo que contradizia o PRD, alinhado em seguida. Citações em intervalo, como "[09:31] a [09:33]", também foram corrigidas.
 8. **Tracker.** O script validou formato, falas e porcentagens, mas não sabe se a fala citada sustenta o item. A revisão manual encontrou 3 linhas apontando para falas reais, mas erradas. Os números de cobertura, estimados na primeira versão, foram recalculados.
+9. **Revisão final contra os critérios de aceite.** Uma revisão do pacote inteiro contra o `docs/REQUISITOS.MD` encontrou pontos que uma avaliação literal poderia reprovar: só um endpoint do FDD tinha exemplo de request e de response, e quatro títulos do PRD não tinham o nome exigido. Encontrou também referências desatualizadas, como o RFC dizendo que o FDD estava "em elaboração" e ADRs dizendo que "o FDD precisa fechar" pontos que o FDD deixou em aberto de propósito, e uma regra de URL que divergia entre PRD e FDD e se afastava da fala da Sofia ("é só uma validação no schema Zod"). Os exemplos foram completados, os títulos renomeados e as referências apontadas para a seção 14 do FDD.
 
-Ficaram registrados como pendentes, para a revisão do time, os 8 pontos em aberto do FDD e os 27 itens sem origem listados no tracker, quase todos propostas do FDD.
+Ficaram registrados como pendentes, para a revisão do time, os 8 pontos em aberto do FDD e os 28 itens sem origem listados no tracker, quase todos propostas do FDD.
 
 ## Como navegar a entrega
 
