@@ -53,8 +53,8 @@ O endpoint do cliente pode estar fora do ar quando o worker tenta entregar ([09:
 Ganha-se tolerância a indisponibilidades longas e rastro completo das falhas; paga-se com detecção tardia de falha definitiva e com recuperação manual.
 
 ### Pontos em aberto
-- A reunião não deixou explícito se a tentativa original conta entre as 5 tentativas. A progressão tem 5 intervalos depois da primeira falha, o que sugere 5 retentativas além do envio inicial; o FDD precisa fechar isso.
-- A reunião não definiu se um evento reprocessado pela DLQ mantém o mesmo `X-Event-Id` do envio original, o que afeta a deduplicação do [ADR-005](ADR-005-entrega-at-least-once-com-x-event-id.md).
+- A reunião não deixou explícito se a tentativa original conta entre as 5 tentativas. A progressão tem 5 intervalos depois da primeira falha, o que sugere 5 retentativas além do envio inicial. As alternativas estão no ponto em aberto [14.1 do FDD](../FDD.md#141-contagem-das-tentativas), para decisão na revisão.
+- A reunião não definiu se um evento reprocessado pela DLQ mantém o mesmo `X-Event-Id` do envio original, o que afeta a deduplicação do [ADR-005](ADR-005-entrega-at-least-once-com-x-event-id.md). As alternativas estão no ponto em aberto [14.2 do FDD](../FDD.md#142-x-event-id-no-replay).
 
 ## Rastreabilidade
 

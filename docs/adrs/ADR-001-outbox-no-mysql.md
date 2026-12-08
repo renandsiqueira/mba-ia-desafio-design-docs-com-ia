@@ -21,7 +21,7 @@ A aplicação também não tem hoje nenhuma fila ou mecanismo de eventos: as dep
 
 ## Decisão
 
-Usar o padrão outbox no MySQL que a aplicação já usa ([09:06] Diego, [09:08] Larissa):
+Usar o padrão outbox no MySQL já usado pela aplicação ([09:06] Diego, [09:08] Larissa):
 
 - Dentro da mesma transação de `changeStatus`, inserir o evento numa tabela `webhook_outbox` ([09:06] Diego). Se a inserção falhar, a transação inteira sofre rollback ([09:40] Bruno).
 - A inserção é feita por uma função `publishWebhookEvent(tx, order, fromStatus, toStatus)` que recebe o client da transação atual, em vez de injetar um repositório no `OrderService` ([09:41] Bruno, [09:41] Diego).
@@ -37,7 +37,7 @@ Usar o padrão outbox no MySQL que a aplicação já usa ([09:06] Diego, [09:08]
 
 ### Fila dedicada (Redis Streams ou similar)
 - **Descrição:** publicar o evento num broker externo e consumir dele.
-- **Por que foi descartada:** exigiria subir infraestrutura nova para um time pequeno, o que foi considerado overengineering ([09:07] Larissa, [09:07] Diego). Além disso, publicar num broker fora da transação do MySQL não garante a mesma atomicidade.
+- **Por que foi descartada:** exigiria subir infraestrutura nova para um time pequeno, o que foi considerado overengineering ([09:07] Larissa, [09:07] Diego). Além disso, publicar num broker fora da transação do MySQL não garante a mesma atomicidade. Consequência analisada a partir de [09:06] Diego.
 
 ### Injetar o repositório de webhooks no OrderService
 - **Descrição:** passar um repositório completo de webhooks como dependência do `OrderService`.

@@ -51,7 +51,7 @@ No código atual, a única autenticação é a de entrada: `src/middlewares/auth
 Ganha-se autenticidade e integridade verificáveis, com impacto de vazamento limitado a um endpoint; paga-se com gestão de secrets recuperáveis e com o período de duas secrets válidas.
 
 ### Pontos em aberto
-- A reunião não definiu como a plataforma assina durante o grace period: só com a secret nova, ou com as duas. O FDD precisa fechar esse mecanismo.
+- A reunião não definiu como a plataforma assina durante o grace period: só com a secret nova, ou com as duas. As alternativas estão no ponto em aberto [14.3 do FDD](../FDD.md#143-assinatura-durante-a-rotação), para decisão na revisão de segurança.
 
 ## Rastreabilidade
 

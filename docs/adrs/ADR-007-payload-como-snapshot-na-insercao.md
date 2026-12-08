@@ -39,7 +39,7 @@ O payload foi definido como um JSON enxuto, com `event_id`, `event_type` (`order
 Ganha-se fidelidade ao momento da mudança de status; paga-se com mais dados por evento e com payloads congelados no formato da época da inserção.
 
 ### Pontos em aberto
-- Como o payload é renderizado dentro da transação de `changeStatus`, a reunião não definiu o que acontece se ele passar do limite de 64KB ([09:24] Larissa): recusar o evento derrubaria a mudança de status junto, pelo rollback do [ADR-001](ADR-001-outbox-no-mysql.md). O limite foi considerado muito acima do tamanho real dos eventos ([09:24] Diego), mas o FDD precisa definir o comportamento.
+- Como o payload é renderizado dentro da transação de `changeStatus`, a reunião não definiu o que acontece se ele passar do limite de 64KB ([09:24] Larissa): recusar o evento derrubaria a mudança de status junto, pelo rollback do [ADR-001](ADR-001-outbox-no-mysql.md). O limite foi considerado muito acima do tamanho real dos eventos ([09:24] Diego), mas o comportamento precisa ser decidido. As alternativas estão no ponto em aberto [14.4 do FDD](../FDD.md#144-payload-acima-de-64kb).
 
 ## Rastreabilidade
 

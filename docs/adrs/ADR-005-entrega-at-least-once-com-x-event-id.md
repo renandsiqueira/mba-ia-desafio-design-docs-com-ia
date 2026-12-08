@@ -40,7 +40,7 @@ Com outbox, worker e retry ([ADR-001](ADR-001-outbox-no-mysql.md), [ADR-003](ADR
 Ganha-se simplicidade e robustez na plataforma; paga-se transferindo a deduplicação para cada cliente integrador.
 
 ### Pontos em aberto
-- A reunião não definiu se o replay manual da DLQ ([09:18] Diego) reenvia com o mesmo `X-Event-Id` original. Manter o mesmo identificador é o que preserva a deduplicação do cliente; o FDD precisa fechar isso.
+- A reunião não definiu se o replay manual da DLQ ([09:18] Diego) reenvia com o mesmo `X-Event-Id` original. Manter o mesmo identificador é o que preserva a deduplicação do cliente. As alternativas estão no ponto em aberto [14.2 do FDD](../FDD.md#142-x-event-id-no-replay), para decisão na revisão.
 
 ## Rastreabilidade
 

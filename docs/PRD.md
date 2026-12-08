@@ -6,7 +6,7 @@ Responsável: Larissa (Tech Lead)
 
 ---
 
-### Resumo e contexto
+### Resumo e contexto da feature
 
 Os clientes B2B da plataforma hoje descobrem mudanças de status dos seus pedidos fazendo polling periódico no GET /orders, o que torna a integração lenta e cara para eles. Esta feature cria um sistema de webhooks outbound: sempre que o status de um pedido muda, a plataforma notifica automaticamente os endpoints cadastrados pelo cliente, em menos de 10 segundos, com payload assinado via HMAC-SHA256. A entrega é assíncrona (padrão outbox no MySQL e worker em processo separado), com retry, fila de falhas (DLQ) e reprocessamento manual por administradores.
 
@@ -40,7 +40,7 @@ Cenários de uso chave
 
 ---
 
-### Objetivos e métricas
+### Objetivos e métricas de sucesso
 
 | Objetivo                                                               | Métrica                                                         | Meta                      |
 | ---------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------- |
@@ -50,7 +50,7 @@ Cenários de uso chave
 
 ---
 
-### Escopo
+### Escopo (incluso e fora de escopo)
 
 Incluso
 - CRUD de configuração de webhook por cliente (criar, editar, remover e listar), com filtro de quais status o endpoint quer receber.
@@ -79,7 +79,7 @@ O sistema deve permitir que um usuário autenticado cadastre um endpoint de webh
 
 **Fluxo principal**
 - Usuário autenticado envia POST com customer_id (no body ou no path), url e lista de status desejados.
-- Sistema valida o payload com schema Zod, incluindo URL obrigatoriamente HTTPS e status restritos aos valores do enum OrderStatus (PENDING, PAID, PROCESSING, SHIPPED, DELIVERED, CANCELLED).
+- Sistema valida o payload com schema Zod, incluindo URL obrigatoriamente HTTPS (regra aplicada de forma a emitir WEBHOOK_INVALID_URL) e status restritos aos valores do enum OrderStatus (PENDING, PAID, PROCESSING, SHIPPED, DELIVERED, CANCELLED).
 - Sistema confirma que o customer existe e gera uma secret única para o endpoint.
 - Sistema persiste a configuração (url, secret, customer_id, status filtrados, estado ativo) com id UUID e a retorna junto com a secret.
 
@@ -87,11 +87,11 @@ O sistema deve permitir que um usuário autenticado cadastre um endpoint de webh
 - O customer_id não vem do JWT: o token carrega apenas id, email e role do usuário (ADMIN ou OPERATOR), e não existe vínculo entre usuário e customer no modelo de dados atual.
 
 **Erros previstos**
-- WEBHOOK_INVALID_URL: URL ausente, malformada ou com esquema http.
+- WEBHOOK_INVALID_URL: URL malformada ou com esquema http.
 - NOT_FOUND: customer inexistente, reutilizando o NotFoundError('Customer'), como já faz a criação de pedidos.
-- VALIDATION_ERROR: demais falhas de schema, tratadas pelo validate middleware e pelo error middleware existentes.
+- VALIDATION_ERROR: demais falhas de schema, inclusive URL ausente, tratadas pelo validate middleware e pelo error middleware existentes.
 
-Observação: hoje o validate middleware converte toda falha de schema Zod em VALIDATION_ERROR, então emitir WEBHOOK_INVALID_URL exige uma checagem específica para a URL; o FDD deve definir onde essa checagem fica.
+Observação: hoje o validate middleware converte toda falha de schema Zod em VALIDATION_ERROR, então emitir WEBHOOK_INVALID_URL exige uma checagem específica para a URL; o FDD (seção 4.1) coloca essa checagem no service.
 
 **Prioridade:** alta
 
@@ -102,7 +102,7 @@ O sistema deve permitir alterar a URL, a lista de status filtrados e o estado at
 
 **Fluxo principal**
 - Usuário autenticado envia PATCH para o webhook com os campos a alterar.
-- Sistema valida os campos com schema Zod, incluindo a regra de URL HTTPS.
+- Sistema valida os campos com schema Zod, incluindo a regra de URL HTTPS, que emite WEBHOOK_INVALID_URL.
 - Sistema persiste as alterações e retorna a configuração atualizada.
 
 **Fluxos alternativos e exceções**
@@ -167,7 +167,7 @@ Toda mudança de status de pedido deve registrar o evento de webhook na tabela w
 
 **Erros previstos**
 - Falha ao inserir na outbox causa rollback de toda a transação de mudança de status; não pode existir status alterado sem evento registrado.
-- Payload acima de 64KB gera erro explícito, com código de prefixo WEBHOOK_ a definir no FDD.
+- Payload acima de 64KB gera erro explícito, com código de prefixo WEBHOOK_ (o FDD propõe WEBHOOK_PAYLOAD_TOO_LARGE; se o erro desfaz ou não a mudança de status é o ponto em aberto 14.4 do FDD).
 
 **Prioridade:** alta
 
@@ -200,13 +200,13 @@ Entregas que falharem devem ser retentadas com backoff exponencial e, após esgo
 **Fluxo principal**
 - Após uma falha, o worker agenda nova tentativa seguindo a progressão 1 minuto, 5 minutos, 30 minutos, 2 horas e 12 horas.
 - Cada tentativa é registrada no histórico de entregas com resultado, resposta e tempo de resposta.
-- Após a 5ª tentativa sem sucesso, o evento é removido do fluxo da outbox e gravado na tabela webhook_dead_letter com payload, motivo da falha e timestamp.
+- Esgotada a progressão de 5 intervalos sem sucesso, o evento é removido do fluxo da outbox e gravado na tabela webhook_dead_letter com payload, motivo da falha e timestamp. Se o envio inicial conta entre as 5 tentativas não foi definido na reunião e está registrado como ponto em aberto 14.1 do FDD.
 
 **Fluxos alternativos e exceções**
 - Sucesso em qualquer tentativa intermediária: evento marcado como entregue e retries restantes cancelados.
 
 **Erros previstos**
-- Falha permanente após 5 tentativas (cerca de 15 horas entre a primeira falha e a última tentativa): evento vai para a DLQ.
+- Falha permanente após esgotar as tentativas (cerca de 15 horas entre a primeira falha e a última tentativa): evento vai para a DLQ.
 
 **Prioridade:** alta
 
@@ -260,7 +260,7 @@ O cliente deve conseguir solicitar uma nova secret pela API, com a secret anteri
 - Após 24 horas a secret anterior é invalidada.
 
 **Fluxos alternativos e exceções**
-- Nenhum fluxo alternativo foi definido na reunião; o mecanismo de assinatura durante o grace period fica para o FDD.
+- Nenhum fluxo alternativo foi definido na reunião; o mecanismo de assinatura durante o grace period não foi decidido e está registrado como ponto em aberto 14.3 do FDD.
 
 **Erros previstos**
 - WEBHOOK_NOT_FOUND: webhook inexistente.
@@ -295,7 +295,7 @@ Observabilidade
 - Logs estruturados com o logger Pino já usado no projeto (timestamp ISO e redaction de campos sensíveis), sem introduzir novas bibliotecas.
 - Requisições à API de webhooks já recebem requestId e tempo de resposta pelo request logger existente.
 - Histórico de cada tentativa de entrega com resultado, resposta e tempo de resposta.
-- O projeto não tem hoje biblioteca de métricas nem de tracing; a reunião não definiu nenhuma, e a definição fica para o FDD.
+- O projeto não tem hoje biblioteca de métricas nem de tracing; a reunião não definiu nenhuma, e o FDD (seção 9) propõe métricas derivadas dos logs e tracing por correlação de identificadores, sem dependências novas.
 
 Confiabilidade e integridade de dados
 - Inserção na outbox atômica com a mudança de status: se a transação principal sofrer rollback, o evento também é descartado.
@@ -339,7 +339,7 @@ Integrações
 - Chamadas HTTPS outbound do worker para os endpoints cadastrados pelos clientes B2B.
 - Portal do desenvolvedor atualizado pelo time de produto com as instruções de integração, validação de assinatura e deduplicação por X-Event-Id.
 
-### Decisões e trade-offs
+### Decisões e trade-offs principais
 
 #### Decisão: Padrão outbox no MySQL existente em vez de fila dedicada (ex: Redis Streams)
 - **Justificativa:** garante atomicidade entre a mudança de status e o registro do evento, sem subir infraestrutura nova para um time pequeno.
@@ -467,7 +467,7 @@ Checklist objetivo que define se a feature está pronta.
 
 ---
 
-### Testes e validação
+### Estratégia de testes e validação
 
 Tipos de teste obrigatórios
 - Testes de integração dos endpoints de webhook, no mesmo padrão dos testes atuais (Vitest e Supertest contra a API, com MySQL real).
